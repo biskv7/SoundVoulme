@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>SoundTag Mobile</title>
+
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:system-ui}
+body{background:#000;color:#fff;overflow:hidden}
+
+/* BACKGROUND */
+#bg{
+  position:fixed;
+  inset:0;
+  width:100vw;
+  height:100vh;
+  object-fit:cover;
+  z-index:0;
+}
+
+/* FIRE */
+#fireBg{
+  position:fixed;
+  inset:0;
+  width:100vw;
+  height:100vh;
+  object-fit:cover;
+  display:none;
+  z-index:1;
+  opacity:0.7;
+  mix-blend-mode:screen;
+}
+
+/* SCREENS */
+.screen{
+  position:relative;
+  z-index:2;
+  width:100vw;
+  height:100vh;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  gap:14px;
+  padding:20px;
+}
+
+/* LABELS */
+.label{
+  width:100%;
+  max-width:340px;
+  font-size:14px;
+  opacity:0.8;
+  text-align:left;
+}
+
+/* INPUTS */
+input,button{
+  width:100%;
+  max-width:340px;
+  padding:14px;
+  font-size:16px;
+  border-radius:14px;
+  border:none;
+}
+
+button{
+  background:#fff;
+  color:#000;
+  font-weight:600;
+}
+
+/* PLAYER */
+#circle{
+  width:260px;
+  height:260px;
+  border-radius:50%;
+  background-size:cover;
+  background-position:center;
+}
+
+.rotate{animation:spin 3.5s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* SETTINGS BUTTON */
+#settingsBtn{
+  position:absolute;
+  top:18px;
+  left:18px;
+  font-size:28px;
+}
+
+/* SETTINGS SCREEN */
+#settings{
+  position:fixed;
+  inset:0;
+  background:#000;
+  z-index:3;
+  display:none;
+  gap:14px;
+}
+
+#tg{
+  margin-top:20px;
+  background:#229ED9;
+  color:#fff;
+}
+</style>
+</head>
+<body>
+
+<img id="bg" src="bg.jpg">
+<video id="fireBg" src="fire.mp4" muted loop playsinline></video>
+
+<!-- SETUP -->
+<div id="setup" class="screen">
+  <h2>Создание</h2>
+
+  <div class="label">🖼 Фото или 🎥 видео (кнопка)</div>
+  <input type="file" id="media" accept="image/*,video/*">
+
+  <div class="label">🎵 Музыка (MP3, OGG и т.д.)</div>
+  <input type="file" id="music" accept="audio/*">
+
+  <label class="label">
+    <input type="checkbox" id="fire"> Включить огонь 🔥
+  </label>
+
+  <div class="label">🔒 Пароль для настроек</div>
+  <input type="password" id="password" placeholder="Придумай пароль">
+
+  <button onclick="save()">Сохранить</button>
+</div>
+
+<!-- PLAYER -->
+<div id="player" class="screen" style="display:none">
+  <div id="settingsBtn" onclick="openSettings()">⚙️</div>
+
+  <div id="circle" onclick="startPlayOnce()"></div>
+
+  <button id="tg" onclick="window.open('https://t.me/biskvit701','_blank')">
+    ЗАГЛУШИТЬ 🔇
+  </button>
+</div>
+
+<!-- SETTINGS -->
+<div id="settings" class="screen">
+  <h2>Настройки</h2>
+
+  <div class="label">🖼 Заменить фото или 🎥 видео</div>
+  <input type="file" id="newMedia" accept="image/*,video/*">
+
+  <div class="label">🎵 Заменить музыку</div>
+  <input type="file" id="newMusic" accept="audio/*">
+
+  <label class="label">
+    <input type="checkbox" id="fireToggle"> Огонь 🔥
+  </label>
+
+  <button onclick="applySettings()">Сохранить</button>
+  <button onclick="closeSettings()">Назад</button>
+</div>
+
+<audio id="audio" loop></audio>
+
+<script>
+const setup=document.getElementById("setup")
+const player=document.getElementById("player")
+const settings=document.getElementById("settings")
+const circle=document.getElementById("circle")
+const audio=document.getElementById("audio")
+const fireBg=document.getElementById("fireBg")
+
+let started=false // музыка включена один раз
+
+if(localStorage.getItem("media")) loadPlayer()
+
+function save(){
+  if(!media.files[0]||!music.files[0]||!password.value){
+    alert("Заполни все поля")
+    return
+  }
+
+  read(media.files[0],"media")
+  read(music.files[0],"music")
+  localStorage.setItem("isVideo",media.files[0].type.startsWith("video"))
+  localStorage.setItem("password",password.value)
+  localStorage.setItem("fire",fire.checked)
+
+  setTimeout(loadPlayer,300)
+}
+
+function read(f,k){
+  const r=new FileReader()
+  r.onload=()=>localStorage.setItem(k,r.result)
+  r.readAsDataURL(f)
+}
+
+function loadPlayer(){
+  setup.style.display="none"
+  player.style.display="flex"
+
+  const m=localStorage.getItem("media")
+  const isV=localStorage.getItem("isVideo")==="true"
+  circle.innerHTML=""
+  circle.classList.remove("rotate")
+
+  if(isV){
+    const v=document.createElement("video")
+    v.src=m
+    v.muted=true
+    v.loop=true
+    v.playsInline=true
+    v.style.width="100%"
+    v.style.height="100%"
+    v.style.borderRadius="50%"
+    circle.appendChild(v)
+  }else{
+    circle.style.backgroundImage=`url(${m})`
+  }
+
+  audio.src=localStorage.getItem("music")
+}
+
+function startPlayOnce(){
+  if(started) return // нельзя остановить или включить заново
+  started=true
+
+  circle.classList.add("rotate")
+  audio.currentTime=0
+  audio.play().catch(()=>{})
+
+  if(localStorage.getItem("fire")==="true"){
+    fireBg.style.display="block"
+    fireBg.play().catch(()=>{})
+  }
+}
+
+function openSettings(){
+  if(prompt("Введите пароль")===localStorage.getItem("password")){
+    settings.style.display="flex"
+    fireToggle.checked=localStorage.getItem("fire")==="true"
+  }
+}
+
+function closeSettings(){settings.style.display="none"}
+
+function applySettings(){
+  if(newMedia.files[0]){
+    read(newMedia.files[0],"media")
+    localStorage.setItem("isVideo",newMedia.files[0].type.startsWith("video"))
+  }
+  if(newMusic.files[0]) read(newMusic.files[0],"music")
+
+  localStorage.setItem("fire",fireToggle.checked)
+  location.reload()
+}
+</script>
+</body>
+</html>
